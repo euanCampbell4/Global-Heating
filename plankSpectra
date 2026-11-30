@@ -2,7 +2,10 @@ import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
 
-plt.rcParams["axes.labelsize"] = 15
+plt.rcParams["xtick.labelsize"] = 20
+plt.rcParams["ytick.labelsize"] = 20
+plt.rcParams["legend.fontsize"] = 20
+plt.rcParams["axes.labelsize"] = 24
 
 # Constants
 
@@ -89,43 +92,88 @@ lam_e = e490["wavelength_um"].values * 1e-6                 # wavelength in m
 f_e = c / lam_e                                             # matching frequency in Hz
 I_e490_nu = e490["irradiance"].values * 1e6 * lam_e**2 / c  # W m^-2 Hz^-1
 
-#Plots 4 plots tables
+# Plot the spectra as four separate figures.
+plots = [
+    (
+        "Frequency (linear scale)",
+        [
+            (f / 1e12, I_sun, "orange", "Sun"),
+            (f / 1e12, I_earth, "tab:blue", "Earth"),
+            (f_e / 1e12, I_e490_nu, "green", "E490 Data"),
+        ],
+        "Frequency (THz)",
+        "Irradiance (W m$^{-2}$ Hz$^{-1}$)",
+        "linear",
+        (0, 1500),
+        None,
+        None,
+    ),
+    (
+        "Wavelength (linear scale)",
+        [
+            (lam * 1e6, I_sun_lam, "orange", "Sun"),
+            (lam * 1e6, I_earth_lam, "tab:blue", "Earth"),
+            (e490["wavelength_um"], e490["irradiance"], "green", "E490 Data"),
+        ],
+        "Wavelength ($\\mu$m)",
+        "Irradiance (W m$^{-2}$ $\\mu$m$^{-1}$)",
+        "linear",
+        (0, 3),
+        None,
+        None,
+    ),
+    (
+        None,
+        [
+            (f / 1e12, I_sun, "orange", "Sun"),
+            (f / 1e12, I_earth, "tab:blue", "Earth"),
+            (f_e / 1e12, I_e490_nu, "green", "E490 Data"),
+        ],
+        "Frequency (THz)",
+        "Irradiance (W m$^{-2}$ Hz$^{-1}$)",
+        "log",
+        None,
+        (1e-20, 1e-9),
+        "figures/frequency_spectrum_log.png",
+    ),
 
-fig, ax = plt.subplots(2, 2, figsize=(20, 8))
+    (
+        "Wavelength (log-log scale)",
+        [
+            (lam * 1e6, I_sun_lam, "orange", "Sun"),
+            (lam * 1e6, I_earth_lam, "tab:blue", "Earth"),
+            (e490["wavelength_um"], e490["irradiance"], "green", "E490 Data"),
+        ],
+        "Wavelength ($\\mu$m)",
+        "Irradiance (W m$^{-2}$ $\\mu$m$^{-1}$)",
+        "log",
+        None,
+        (1e-6, 1e4),
+        None,
+    ),
+]
 
-for row in range(2):
-    a = ax[row, 0]
-    b = ax[row, 1]
-    b.plot(e490["wavelength_um"], e490["irradiance"], color="green", lw=1.5, label="E490 Data")
-    a.plot(f / 1e12, I_sun, color="orange", lw=1.5, label="Sun")
-    a.plot(f / 1e12, I_earth, color="tab:blue", lw=1.5, label="Earth")
-    a.plot(f_e / 1e12, I_e490_nu, color="green", lw=1.5, label="E490 Data")
-    b.plot(lam * 1e6, I_sun_lam, color="orange", lw=1.5, label="Sun")
-    b.plot(lam * 1e6, I_earth_lam, color="tab:blue", lw=1.5, label="Earth")
-   
 
-    a.set_xlabel("Frequency (THz)")
-    a.set_ylabel("Irradiance (W m$^{-2}$ Hz$^{-1}$)")
-    b.set_xlabel("Wavelength ($\\mu$m)")
-    b.set_ylabel("Irradiance (W m$^{-2}$ $\\mu$m$^{-1}$)")
+for title, series, xlabel, ylabel, scale, xlim, ylim, save_path in plots:
+    fig, axis = plt.subplots(figsize=(16, 8))
+    for x_values, y_values, color, label in series:
+        axis.plot(x_values, y_values, color=color, lw=5, label=label)
 
-    if row == 0:
-        a.set_xlim(0, 1500)
-        b.set_xlim(0, 3)
-    else:
-        for axis in (a, b):
-            axis.set_xscale("log")
-            axis.set_yscale("log")
-        a.set_ylim(1e-20, 1e-9)
-        b.set_ylim(1e-6, 1e4)
+    axis.set_title(title)
+    axis.set_xlabel(xlabel)
+    axis.set_ylabel(ylabel)
+    if scale == "log":
+        axis.set_xscale("log")
+        axis.set_yscale("log")
+    if xlim is not None:
+        axis.set_xlim(xlim)
+    if ylim is not None:
+        axis.set_ylim(ylim)
+    axis.legend(fontsize=20)
+    fig.tight_layout(rect=[0.04, 0.08, 0.98, 0.95])
+    if save_path is not None:
+        fig.savefig(save_path, dpi=300, bbox_inches="tight")
 
-    a.legend(fontsize=10)
-    b.legend(fontsize=10)
-
-plt.tight_layout(rect=[0.08, 0.18, 0.98, 0.96], w_pad=3, h_pad=3)
-plt.figtext(0.5, 0.11, "Sun and Earth Planck spectra with E490 data.",  ha="center")
-plt.figtext(0.5, 0.06," The incoming Planck prediction is " + str(S_planck) + ". The E490 is " + str(S_e490) + ". The outgoing Planck prediction is " + str(S_out) , ha="center")
-plt.figtext(0.5, 0.01, "The predicted temperature is " + str(T_earth),  ha="center")
 plt.show()
 
 #NUMBER 2
@@ -222,11 +270,12 @@ plt.figure(figsize=(10, 5))
 plt.semilogy(to_THz(nu_grid), sigma_1, color="tab:red", lw=0.5, alpha=0.6, label="Pressure Broadening")
 plt.semilogy(to_THz(nu_lines), S_lines, ".", color="black", ms=3, label="HITRAN Data")
 
-plt.xlim(to_THz(570), to_THz(770))     # about 17.1 to 23.1 THz
+plt.xlim(to_THz(570), to_THz(770)) 
 plt.ylim(1e-22, 1e-17)
 plt.xlabel("Frequency (THz)")
 plt.ylabel("Cross-section of Absorption (cm$^2$)")
 plt.legend(fontsize=12)
+plt.savefig("figures/hitran_cross_section.pdf", dpi=300, bbox_inches="tight")
 plt.show()
 
 #NUMBER 3
@@ -273,7 +322,9 @@ def find_T(ppm, sigma):
 T_0 = find_T(0, sigma_1)
 T_280 = find_T(280, sigma_1)
 T_426_10 = find_T(426.10, sigma_1)
-
+T_560 = find_T(560, sigma_1)
+print("560 ppm:", T_560)
+print("Doubling rise (280 to 560 ppm):", T_560 - T_280)
 print("0 ppm:", T_0)
 print("280 ppm:", T_280)
 print("426.10 ppm:", T_426_10)
@@ -286,7 +337,20 @@ plt.xlim(13.5, 25.5)
 plt.xlabel("Frequency (THz)")
 plt.ylabel("Outgoing irradiance (W m$^{-2}$ Hz$^{-1}$)")
 plt.legend(fontsize=12)
+plt.savefig("figures/outgoing_band.png", dpi=300, bbox_inches="tight")
 plt.show()
 
 print(T_0, T_280, T_426_10)
 print(emitted_power_co2(254.86, 0, sigma_1)) 
+
+fig, ax = plt.subplots(1, 2, figsize=(14, 5))
+for a in ax:
+    a.plot(f_band/1e12, np.pi*spec_rad_F(f_band, T_426_10)/1e-11, "k--", lw=1, label="No CO$_2$")
+    for ppm, col in [(280, "tab:blue"), (426.10, "tab:red"), (560, "tab:purple")]:
+        a.plot(f_band/1e12, np.pi*outgoing_band(T_426_10, ppm, sigma_1)/1e-11, color=col, lw=0.8, label=f"{ppm} ppm")
+    a.set_xlabel("Frequency (THz)")
+ax[0].set_ylabel("Outgoing irradiance ($10^{-11}$ W m$^{-2}$ Hz$^{-1}$)")
+ax[1].set_xlim(16, 18)      # zoom on the low-frequency edge of the dip
+ax[0].legend()
+plt.tight_layout()
+plt.savefig("fig5.pdf", bbox_inches="tight")
